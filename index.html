@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bablo – скільки можна витратити сьогодні</title>
+<meta name="description" content="Bablo – особистий фінансовий трекер для Android: витрати в UAH, RON, USD та EUR, денний ліміт і конвертер за курсами НБУ та BNR.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Bablo – фінансовий трекер для Android">
+<meta property="og:description" content="Одне число на день: скільки ще можна витратити. Чотири валюти, конвертер НБУ / BNR, дані лишаються на телефоні.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0D1615;--card:#131E1C;--cardb:#1F2E2B;--field:#0A1110;--fieldb:#2A3D39;
+  --acc:#2FE0BD;--accd:#052620;--text:#fff;--muted:#7F9A96;--dim:#55706B;--track:#1C2A28;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:"DM Sans",system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.mono{font-variant-numeric:tabular-nums}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(13,22,21,.72);border-bottom:1px solid rgba(31,46,43,.7)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--text)}
+.brand img{width:34px;height:34px;border-radius:9px}
+nav ul{display:flex;gap:28px;list-style:none;font-size:15px}
+nav ul a{color:var(--muted);transition:color .2s}
+nav ul a:hover{color:var(--text)}
+@media(max-width:720px){nav ul{display:none}}
+
+/* hero */
+.hero{position:relative;padding:88px 0 72px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-200px -20% auto;height:720px;background:radial-gradient(ellipse at 70% 40%,rgba(47,224,189,.16),transparent 60%);pointer-events:none}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;position:relative}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);border:1px solid rgba(47,224,189,.35);padding:6px 12px;border-radius:99px;margin-bottom:24px}
+.tag i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+h1{font-size:clamp(40px,6vw,68px);line-height:1.04;letter-spacing:-.03em;font-weight:800}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{font-size:19px;color:var(--muted);max-width:520px;margin:22px 0 32px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--card);border:1px solid var(--cardb);padding:8px 14px;border-radius:12px;font-size:14px;color:#cfe0dd}
+.chip b{color:var(--acc)}
+@media(max-width:880px){.hero .wrap{grid-template-columns:1fr}.hero{padding-top:56px}}
+
+/* phone */
+.phone{width:300px;height:620px;border-radius:44px;background:#050909;padding:11px;box-shadow:0 0 0 1px #24332f,0 40px 80px -20px rgba(0,0,0,.8),0 0 120px -30px rgba(47,224,189,.35);margin:0 auto;position:relative;flex-shrink:0}
+.phone .scr{width:100%;height:100%;border-radius:34px;background:var(--bg);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:12px}
+.phone .notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:10px;height:10px;border-radius:50%;background:#000;z-index:3}
+.sb{height:34px;flex-shrink:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 22px 4px;font-size:11px;color:var(--muted)}
+.body{flex:1;padding:8px 16px 0;display:flex;flex-direction:column;overflow:hidden}
+.tabbar{height:58px;flex-shrink:0;margin:0 12px 12px;border-radius:20px;background:rgba(19,30,28,.85);border:1px solid var(--cardb);display:flex;justify-content:space-around;align-items:center}
+.tabbar img{width:22px;height:22px;opacity:.45;filter:grayscale(.6)}
+.tabbar img.on{opacity:1;filter:none}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tabbar span.on::after{content:"";width:16px;height:3px;border-radius:2px;background:var(--acc)}
+.muted{color:var(--muted)}.dim{color:var(--dim)}.acc{color:var(--acc)}
+
+/* home screen */
+.cyc{text-align:center;margin-top:6px}
+.cyc small{color:var(--muted);font-size:11px}
+.cyc b{display:block;font-size:15px}
+.amount{margin:16px 0 10px;background:var(--field);border:1px solid var(--fieldb);border-radius:18px;height:76px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:var(--acc);position:relative}
+.amount .caret{width:2px;height:38px;background:var(--acc);margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.seg{display:flex;background:var(--field);border:1px solid var(--cardb);border-radius:14px;padding:4px;gap:3px}
+.seg div{flex:1;text-align:center;padding:6px 0;border-radius:10px;font-weight:700;font-size:12px;color:var(--muted)}
+.seg div.on{background:var(--acc);color:var(--accd)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.tile{aspect-ratio:1/0.82;background:var(--card);border:1px solid var(--cardb);border-radius:16px;display:flex;align-items:center;justify-content:center}
+.tile img{width:30px;height:30px}
+.tile.plus{background:transparent;border:1.5px dashed var(--fieldb);color:var(--muted);font-size:22px}
+.tile.hit{border-color:var(--acc);background:rgba(47,224,189,.1)}
+.toast{text-align:center;margin-top:12px;font-size:12px}
+.toast b{color:var(--acc)}
+.toast .pill{display:inline-block;margin-left:6px;border:1px solid var(--acc);color:var(--acc);border-radius:99px;padding:1px 9px;font-weight:700;font-size:11px}
+
+/* journal */
+.title{font-size:20px;font-weight:800;margin:6px 0 12px}
+.day{background:var(--card);border:1px solid var(--cardb);border-radius:16px;padding:10px 12px;margin-bottom:9px}
+.day.today{border-color:rgba(47,224,189,.55)}
+.dh{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
+.dh b{color:var(--text);font-size:12px}
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid rgba(31,46,43,.7)}
+.row:first-of-type{border-top:0}
+.row img{width:18px;height:18px}
+.row .n{flex:1}
+.row .v{font-weight:700}
+.row .e{width:13px;height:13px;opacity:.6}
+.empty{color:var(--dim);font-size:11px;padding:4px 0}
+
+/* converter */
+.big{background:var(--field);border:1px solid var(--fieldb);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.big small{color:var(--muted);font-size:10px;letter-spacing:.05em}
+.big div{font-size:26px;font-weight:700}
+.pair{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.pair .c{flex:1;text-align:center;background:var(--card);border:1px solid var(--cardb);border-radius:12px;padding:8px 0;font-weight:700}
+.pair .sw{width:34px;height:34px;border-radius:50%;background:var(--acc);color:var(--accd);display:flex;align-items:center;justify-content:center;font-weight:800}
+.q{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--cardb);border-radius:12px;padding:9px 12px;margin-bottom:6px}
+.q span{color:var(--muted);font-size:11px}
+.q b{font-size:15px}
+.q.best{border-color:rgba(47,224,189,.55)}
+.q.best b{color:var(--acc)}
+
+/* settings */
+.card{background:var(--card);border:1px solid var(--cardb);border-radius:16px;padding:10px 12px;margin-bottom:9px}
+.card h6{font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:6px}
+.kv{display:flex;justify-content:space-between;padding:3px 0}
+.kv b.acc{color:var(--acc)}
+.pl{display:flex;align-items:center;gap:6px;padding:5px 0 0}
+.pl .nm{flex:1;border-bottom:1.5px dashed var(--fieldb);padding-bottom:1px}
+.pl .bx{background:var(--field);border:1px solid var(--fieldb);border-radius:7px;padding:2px 6px;font-weight:700;font-size:11px}
+.pl .g{color:var(--acc);font-weight:800;width:14px;text-align:center}
+.pl .x{color:var(--dim);font-size:10px}
+.eq{text-align:right;color:var(--muted);font-size:11px;padding-bottom:4px;border-bottom:1px solid rgba(31,46,43,.7)}
+
+/* stats sheet */
+.sheet{margin-top:auto;background:var(--card);border:1px solid var(--cardb);border-bottom:0;border-radius:22px 22px 0 0;padding:8px 14px 10px}
+.handle{width:36px;height:4px;border-radius:3px;background:var(--fieldb);margin:0 auto 8px}
+.bar{height:7px;border-radius:5px;background:var(--track);overflow:hidden;margin:6px 0 8px}
+.bar i{display:block;height:100%;width:46%;background:var(--acc);border-radius:5px}
+
+/* sections */
+section{padding:96px 0}
+.eyebrow{color:var(--acc);font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
+h2{font-size:clamp(30px,4vw,46px);letter-spacing:-.025em;line-height:1.1;font-weight:800;max-width:720px}
+.sub{color:var(--muted);font-size:18px;max-width:620px;margin-top:16px}
+
+.feat{display:grid;grid-template-columns:300px 1fr;gap:72px;align-items:center;margin-top:88px}
+.feat.rev{grid-template-columns:1fr 300px}
+.feat.rev .phone{order:2}
+.feat h3{font-size:30px;letter-spacing:-.02em;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.feat h3 img{width:34px;height:34px}
+.feat p{color:var(--muted);font-size:17px;max-width:500px}
+.feat ul{list-style:none;margin-top:22px;display:grid;gap:12px}
+.feat li{display:flex;gap:12px;font-size:16px;color:#d6e4e1}
+.feat li::before{content:"";flex-shrink:0;width:8px;height:8px;margin-top:9px;border-radius:2px;background:var(--acc);transform:rotate(45deg)}
+code,.k{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--field);border:1px solid var(--cardb);padding:1px 7px;border-radius:6px;color:var(--acc)}
+@media(max-width:880px){.feat,.feat.rev{grid-template-columns:1fr;gap:40px}.feat.rev .phone{order:0}}
+
+/* formula */
+.calc{background:linear-gradient(180deg,var(--card),rgba(19,30,28,.4));border:1px solid var(--cardb);border-radius:28px;padding:48px;margin-top:48px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:stretch}
+.step{background:var(--field);border:1px solid var(--cardb);border-radius:18px;padding:22px}
+.step .num{font-size:12px;color:var(--dim);font-weight:700}
+.step h4{font-size:17px;margin:8px 0 6px}
+.step p{color:var(--muted);font-size:14px}
+.step.out{border-color:var(--acc);background:rgba(47,224,189,.07)}
+.step.out h4{color:var(--acc)}
+.formula{grid-column:1/-1;margin-top:12px;text-align:center;font-size:clamp(16px,2.2vw,22px);font-weight:700;color:#d6e4e1}
+.formula .acc{color:var(--acc)}
+@media(max-width:880px){.calc{grid-template-columns:1fr 1fr;padding:24px}}
+@media(max-width:520px){.calc{grid-template-columns:1fr}}
+
+/* cards grid */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.c3{background:var(--card);border:1px solid var(--cardb);border-radius:20px;padding:26px}
+.c3 .ico{width:42px;height:42px;border-radius:12px;background:rgba(47,224,189,.1);border:1px solid rgba(47,224,189,.3);display:flex;align-items:center;justify-content:center;color:var(--acc);font-weight:800;margin-bottom:16px}
+.c3 h4{font-size:18px;margin-bottom:6px}
+.c3 p{color:var(--muted);font-size:15px}
+@media(max-width:880px){.cards{grid-template-columns:1fr}}
+
+/* timeline */
+.tl{margin-top:48px;display:grid;grid-template-columns:repeat(6,1fr);gap:0;position:relative}
+.tl::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:linear-gradient(90deg,var(--fieldb),var(--acc) 82%,var(--fieldb) 82%)}
+.tl div{position:relative;padding-top:34px;padding-right:12px}
+.tl div::before{content:"";position:absolute;top:2px;left:0;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--acc)}
+.tl div.now::before{background:var(--acc);box-shadow:0 0 16px var(--acc)}
+.tl div.next::before{border-style:dashed;border-color:var(--muted)}
+.tl b{display:block;font-size:18px}
+.tl span{color:var(--muted);font-size:14px}
+@media(max-width:880px){.tl{grid-template-columns:1fr;gap:22px}.tl::before{left:7px;right:auto;top:0;bottom:0;width:2px;height:auto;background:var(--fieldb)}.tl div{padding:0 0 0 34px}}
+
+footer{border-top:1px solid var(--cardb);padding:40px 0;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.amount .caret{animation:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="#top"><img src="icon.svg" alt="">Bablo</a>
+  <ul>
+    <li><a href="#screens">Екрани</a></li>
+    <li><a href="#calc">Як рахує</a></li>
+    <li><a href="#inside">Всередині</a></li>
+    <li><a href="#versions">Версії</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="reveal">
+    <div class="tag"><i></i>Android · V5.1</div>
+    <h1>Скільки можна витратити <em>сьогодні</em>.</h1>
+    <p class="lead">Bablo – особистий фінансовий трекер для життя між двома країнами. Записуєш витрату за дві секунди, у будь-якій із чотирьох валют, і одразу бачиш денний ліміт до кінця місяця.</p>
+    <div class="chips">
+      <span class="chip"><b>4</b> валюти: UAH · RON · USD · EUR</span>
+      <span class="chip">Курси <b>НБУ</b> і <b>BNR</b></span>
+      <span class="chip">Дані <b>тільки</b> на телефоні</span>
+    </div>
+  </div>
+
+  <div class="phone reveal"><div class="notch"></div><div class="scr">
+    <div class="sb"><span>9:41</span><span>● ● ▮</span></div>
+    <div class="body">
+      <div class="cyc"><small>Cycle 08.12 – 08.01</small><b>Day 4 of 31</b></div>
+      <div class="amount mono" id="typed">125, 40<span class="caret"></span></div>
+      <div class="seg"><div>UAH</div><div class="on">RON</div><div>USD</div><div>EUR</div></div>
+      <div class="grid">
+        <div class="tile hit"><img src="emoji_food.png" alt="Їжа"></div>
+        <div class="tile"><img src="emoji_beer.png" alt="Пиво"></div>
+        <div class="tile"><img src="emoji_spirits.png" alt="Міцне"></div>
+        <div class="tile"><img src="emoji_eatout.png" alt="Кафе"></div>
+        <div class="tile"><img src="emoji_fuel.png" alt="Пальне"></div>
+        <div class="tile"><img src="emoji_subs.png" alt="Підписки"></div>
+        <div class="tile"><img src="emoji_gifts.png" alt="Подарунки"></div>
+        <div class="tile"><img src="emoji_electronics.png" alt="Техніка"></div>
+        <div class="tile plus">+</div>
+      </div>
+      <div class="toast"><b>✓ 125 + 40 RON</b> <span class="muted">· Food</span><span class="pill">Edit</span></div>
+      <div class="sheet">
+        <div class="handle"></div>
+        <div class="kv"><span class="muted">Spent today</span><b class="mono">165 of 360 RON</b></div>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <span class="on"><img class="on" src="emoji_tab_home.png" alt=""></span>
+      <span><img src="emoji_tab_journal.png" alt=""></span>
+      <span><img src="emoji_tab_converter.png" alt=""></span>
+      <span><img src="emoji_tab_settings.png" alt=""></span>
+    </div>
+  </div></div>
+</div></header>
+
+<section id="screens"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow">Чотири екрани</div>
+    <h2>Свайп ліворуч – праворуч. Нічого зайвого.</h2>
+    <p class="sub">Додаток виріс з таблиці в Google Sheets. Від неї лишилася логіка, а все інше стало швидшим і простішим.</p>
+  </div>
+
+  <!-- HOME -->
+  <div class="feat">
+    <div class="phone reveal"><div class="notch"></div><div class="scr">
+      <div class="sb"><span>9:41</span><span>● ● ▮</span></div>
+      <div class="body">
+        <div class="cyc"><small>Cycle 08.12 – 08.01</small><b>Day 4 of 31</b></div>
+        <div class="amount mono">200 - 36<span class="caret"></span></div>
+        <div class="seg"><div class="on">UAH</div><div>RON</div><div>USD</div><div>EUR</div></div>
+        <div class="grid">
+          <div class="tile"><img src="emoji_food.png" alt=""></div>
+          <div class="tile"><img src="emoji_beer.png" alt=""></div>
+          <div class="tile"><img src="emoji_spirits.png" alt=""></div>
+          <div class="tile"><img src="emoji_eatout.png" alt=""></div>
+          <div class="tile hit"><img src="emoji_fuel.png" alt=""></div>
+          <div class="tile"><img src="emoji_subs.png" alt=""></div>
+        </div>
+        <div class="sheet" style="padding-bottom:14px">
+          <div class="handle"></div>
+          <div class="kv"><span class="muted">Today</span></div>
+          <div class="kv"><span>Spent today</span><b class="mono">165 of 360 RON</b></div>
+          <div class="bar"><i></i></div>
+          <div class="kv"><span class="muted">Remain total</span><b class="mono acc">9 840 RON</b></div>
+          <div class="kv"><span class="muted">Buffer</span><b class="mono">195 RON</b></div>
+          <div class="kv"><span class="muted">Spent cycle</span><b class="mono">1 320 RON</b></div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <span class="on"><img class="on" src="emoji_tab_home.png" alt=""></span>
+        <span><img src="emoji_tab_journal.png" alt=""></span>
+        <span><img src="emoji_tab_converter.png" alt=""></span>
+        <span><img src="emoji_tab_settings.png" alt=""></span>
+      </div>
+    </div></div>
+    <div class="reveal">
+      <h3><img src="emoji_tab_home.png" alt="">Головна</h3>
+      <p>Велике поле суми, валюта і плитка категорії. Тап – і витрата записана. Панель статистики виїжджає свайпом вгору.</p>
+      <ul>
+        <li><span>Кілька витрат за раз: <code>125, 40</code> – це дві витрати.</span></li>
+        <li><span>Арифметика всередині: <code>200 - 36</code> – одна витрата на 164.</span></li>
+        <li><span>8 категорій плюс свої. Плитки перетягуються, зайві ховаються.</span></li>
+        <li><span>Після запису – «✓ 600 RON · Food <b>Edit</b>», щоб одразу виправити помилку.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- JOURNAL -->
+  <div class="feat rev">
+    <div class="phone reveal"><div class="notch"></div><div class="scr">
+      <div class="sb"><span>9:41</span><span>● ● ▮</span></div>
+      <div class="body">
+        <div class="title">Journal</div>
+        <div class="day today">
+          <div class="dh"><b>Fri 11.12 · Today</b><span class="mono">245 RON</span></div>
+          <div class="row"><img src="emoji_food.png" alt=""><span class="n">Food</span><span class="v mono">165 RON</span><img class="e" src="emoji_mark_edit.png" alt=""></div>
+          <div class="row"><img src="emoji_fuel.png" alt=""><span class="n">Fuel</span><span class="v mono">80 RON</span><img class="e" src="emoji_mark_edit.png" alt=""></div>
+        </div>
+        <div class="day">
+          <div class="dh"><b>Thu 10.12</b><span class="mono">412 RON</span></div>
+          <div class="row"><img src="emoji_eatout.png" alt=""><span class="n">Eat out</span><span class="v mono">138 RON</span><img class="e" src="emoji_mark_edit.png" alt=""></div>
+          <div class="row"><img src="emoji_beer.png" alt=""><span class="n">Beer</span><span class="v mono">54 RON</span><img class="e" src="emoji_mark_edit.png" alt=""></div>
+          <div class="row"><img src="emoji_electronics.png" alt=""><span class="n">Electronics</span><span class="v mono">220 RON</span><img class="e" src="emoji_mark_edit.png" alt=""></div>
+        </div>
+        <div class="day">
+          <div class="dh"><b>Wed 09.12</b><span class="mono">96 RON</span></div>
+          <div class="row"><img src="emoji_subs.png" alt=""><span class="n">Subs</span><span class="v mono">96 RON</span><img class="e" src="emoji_mark_edit.png" alt=""></div>
+        </div>
+        <div class="day">
+          <div class="dh"><b>Sat 12.12</b><span>—</span></div>
+          <div class="empty">Nothing spent today</div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <span><img src="emoji_tab_home.png" alt=""></span>
+        <span class="on"><img class="on" src="emoji_tab_journal.png" alt=""></span>
+        <span><img src="emoji_tab_converter.png" alt=""></span>
+        <span><img src="emoji_tab_settings.png" alt=""></span>
+      </div>
+    </div></div>
+    <div class="reveal">
+      <h3><img src="emoji_tab_journal.png" alt="">Журнал</h3>
+      <p>Кожен день циклу окремою карткою. Відкривається на сьогоднішньому дні.</p>
+      <ul>
+        <li><span>Один рядок на категорію з сумою за день – без довгих списків.</span></li>
+        <li><span>Кілька валют в одній категорії – сума показується в RON.</span></li>
+        <li><span>Тап на ✏️ – змінити суму, валюту чи категорію або видалити.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CONVERTER -->
+  <div class="feat">
+    <div class="phone reveal"><div class="notch"></div><div class="scr">
+      <div class="sb"><span>9:41</span><span>● ● ▮</span></div>
+      <div class="body">
+        <div class="title">Converter</div>
+        <div class="big"><small>AMOUNT</small><div class="mono">500</div></div>
+        <div class="pair"><div class="c">USD</div><div class="sw"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13V3M2 6l3-3 3 3M11 3v10M8 10l3 3 3-3"/></svg></div><div class="c">UAH</div></div>
+        <div class="seg" style="margin-bottom:10px"><div>RO</div><div class="on">UA</div><div>MAN</div></div>
+        <div class="q"><span>NBU</span><b class="mono">21 040</b></div>
+        <div class="q best"><span>Monobank</span><b class="mono">20 925</b></div>
+        <div class="q"><span>A-Bank · branch</span><b class="mono">20 890</b></div>
+        <div class="q"><span>A-Bank · card</span><b class="mono">20 870</b></div>
+        <p class="dim" style="text-align:center;font-size:10px;margin-top:6px">tap a number to copy</p>
+      </div>
+      <div class="tabbar">
+        <span><img src="emoji_tab_home.png" alt=""></span>
+        <span><img src="emoji_tab_journal.png" alt=""></span>
+        <span class="on"><img class="on" src="emoji_tab_converter.png" alt=""></span>
+        <span><img src="emoji_tab_settings.png" alt=""></span>
+      </div>
+    </div></div>
+    <div class="reveal">
+      <h3><img src="emoji_tab_converter.png" alt="">Конвертер</h3>
+      <p>Будь-яка пара з EUR, USD, UAH і RON. Три режими – залежно від того, де міняєш гроші.</p>
+      <ul>
+        <li><span><b>RO</b> – офіційний курс BNR (Національний банк Румунії).</span></li>
+        <li><span><b>UA</b> – НБУ, Monobank, A-Bank у відділенні та на картці.</span></li>
+        <li><span><b>MAN</b> – свій курс, наприклад з обмінника.</span></li>
+        <li><span>Тап на число – копіюється в буфер.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="feat rev">
+    <div class="phone reveal"><div class="notch"></div><div class="scr">
+      <div class="sb"><span>9:41</span><span>● ● ▮</span></div>
+      <div class="body">
+        <div class="title">Settings</div>
+        <div class="card">
+          <h6>SUMMARY</h6>
+          <div class="kv"><span class="muted">Remain</span><b class="mono">$1 540</b></div>
+          <div class="kv"><span class="muted">After save</span><b class="mono">$1 240</b></div>
+          <div class="kv"><span class="muted">To spend / day</span><b class="mono acc">360 RON</b></div>
+        </div>
+        <div class="card">
+          <h6>INCOME</h6>
+          <div class="kv"><span class="muted">Salary</span><b class="mono">$2 000</b></div>
+          <div class="kv"><span class="muted">To save</span><b class="mono">$300</b></div>
+          <div class="kv"><span class="muted">Cycle</span><b class="mono">8 → 8</b></div>
+        </div>
+        <div class="card">
+          <h6>NEED TO PAY</h6>
+          <div class="pl"><span class="nm">Rent</span><span class="bx mono">22 500</span><span class="bx mono">48.10</span><span class="g">€</span><span class="x">✕</span></div>
+          <div class="eq mono">= $315</div>
+          <div class="pl"><span class="nm">Card A</span><span class="bx mono">6 300</span><span class="bx mono">42.00</span><span class="g">$</span><span class="x">✕</span></div>
+          <div class="eq mono">= $150</div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <span><img src="emoji_tab_home.png" alt=""></span>
+        <span><img src="emoji_tab_journal.png" alt=""></span>
+        <span><img src="emoji_tab_converter.png" alt=""></span>
+        <span class="on"><img class="on" src="emoji_tab_settings.png" alt=""></span>
+      </div>
+    </div></div>
+    <div class="reveal">
+      <h3><img src="emoji_tab_settings.png" alt="">Налаштування</h3>
+      <p>Тут живе весь бюджет місяця: дохід, скільки відкласти і що обов'язково треба заплатити.</p>
+      <ul>
+        <li><span>До 10 рядків «Need to pay»: назва · сума в UAH · курс · валюта.</span></li>
+        <li><span>Валюта рядка ($, €, lei) перемикається тапом, під рядком – його сума в USD.</span></li>
+        <li><span>Свій цикл: не з 1-го по 31-ше, а, наприклад, з 8-го по 8-ме.</span></li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="calc" style="padding-top:40px"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow">Як рахує</div>
+    <h2>Одне число, яке відповідає на головне питання.</h2>
+    <p class="sub">Bablo віднімає все обов'язкове ще до того, як ти щось витратив, і ділить решту на дні, що лишилися.</p>
+  </div>
+  <div class="calc reveal">
+    <div class="step"><div class="num">01</div><h4>Дохід</h4><p>Зарплата за цикл у доларах.</p></div>
+    <div class="step"><div class="num">02</div><h4>Обов'язкове</h4><p>Оренда, кредитки, рахунки – переведені в USD за курсами НБУ.</p></div>
+    <div class="step"><div class="num">03</div><h4>Відкласти</h4><p>Сума, яку не чіпаємо.</p></div>
+    <div class="step out"><div class="num">→</div><h4>На день</h4><p>Решта, поділена на дні циклу. Перераховується щодня.</p></div>
+    <div class="formula mono">(Salary − Σ Need to pay − To save) ÷ days = <span class="acc">To spend / day</span></div>
+  </div>
+</div></section>
+
+<section id="inside" style="padding-top:40px"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow">Всередині</div>
+    <h2>Маленький додаток, зроблений серйозно.</h2>
+  </div>
+  <div class="cards">
+    <div class="c3 reveal"><div class="ico">K</div><h4>Kotlin + Compose</h4><p>Нативний Android, Jetpack Compose, Android 8.0 і новіші. Розмита нижня панель вкладок.</p></div>
+    <div class="c3 reveal"><div class="ico">⌂</div><h4>Офлайн і приватно</h4><p>Усі витрати й налаштування зберігаються на телефоні. Ніяких акаунтів і хмар.</p></div>
+    <div class="c3 reveal"><div class="ico">₴</div><h4>Живі курси</h4><p>НБУ і BNR підтягуються напряму з банків при кожному відкритті – у фоні, без зайвих цифр на екрані.</p></div>
+    <div class="c3 reveal"><div class="ico">✓</div><h4>Тести</h4><p>Уся математика – в одному модулі з юніт-тестами: цикли, парсер сум, конвертація, міграції.</p></div>
+    <div class="c3 reveal"><div class="ico">⛨</div><h4>Безпека в CI</h4><p>Кожен пуш перевіряють gitleaks, mobsfscan, OSV і CodeQL.</p></div>
+    <div class="c3 reveal"><div class="ico">↻</div><h4>Оновлення без втрат</h4><p>Нова версія ставиться поверх старої – дані та налаштування лишаються.</p></div>
+  </div>
+</div></section>
+
+<section id="versions" style="padding-top:40px"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow">Версії</div>
+    <h2>Від таблиці до додатку – цикл за циклом.</h2>
+    <p class="sub">Кожна версія – це зібраний фідбек із реального щоденного користування.</p>
+  </div>
+  <div class="tl reveal">
+    <div><b>Sheets</b><span>Вкладка «Calc» у Google Sheets</span></div>
+    <div><b>v1 alpha</b><span>Перший нативний Android-білд</span></div>
+    <div><b>V2 – V4</b><span>Журнал, конвертер, свої категорії, синхронізація з таблицею</span></div>
+    <div><b>V5</b><span>Повністю автономний, без Google Sheets</span></div>
+    <div class="now"><b>V5.1</b><span>Журнал: один рядок на категорію</span></div>
+    <div class="next"><b>Далі</b><span>Архів місяців і експорт у Excel / CSV</span></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>Bablo · особистий проєкт · 2026</span>
+  <span>Цифри на екранах – демонстраційні.</span>
+</div></footer>
+
+<script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
